@@ -1,0 +1,24 @@
+{
+    "task_id": "LAB-001",
+    "title": "Implementar calculadora de valores financeiros",
+    "requirements": [
+        "Implementar uma função Python para somar valores monetários.",
+        "Utilizar Decimal e não float.",
+        "Rejeitar valores não finitos.",
+        "Retornar valores com duas casas decimais.",
+        "Criar testes unitários."
+    ],
+    "constraints": [
+        "Python 3.12",
+        "Utilizar exclusivamente a biblioteca padrão.",
+        "Não acessar rede.",
+        "Não acessar credenciais.",
+        "Não alterar arquivos nesta etapa."
+    ],
+    "acceptance_criteria": [
+        "Precisão monetária preservada.",
+        "Entradas inválidas tratadas.",
+        "Comportamento de arredondamento documentado.",
+        "Casos de teste definidos."
+    ]
+}
