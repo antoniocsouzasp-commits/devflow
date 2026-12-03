@@ -1,33 +1,39 @@
 # DEVFLOW
 
-Orquestrador de desenvolvimento de software multiagente.
+Orquestrador de desenvolvimento de software multiagente determinístico.
 
 ## Objetivo
 
-Automatizar o ciclo de planejamento, revisão arquitetural,
-implementação e validação de software utilizando agentes
-de inteligência artificial independentes.
+Automatizar o ciclo de planejamento, revisão arquitetural, implementação e validação de software utilizando agentes de inteligência artificial independentes.
 
-## Arquitetura pretendida
+## Arquitetura e Componentes Atuais
 
 - Python 3.12
-- SQLite
-- Cline CLI
-- Google Gemini Pro: planejamento
-- Google Gemini Flash: implementação
-- OpenAI Codex: revisão arquitetural e de código
-- Git: versionamento
-- Policy Engine: controle de operações
+- Orchestrator local (sem privilégios administrativos)
+- Cline CLI (Agente Planner)
+- Codex CLI (Agente Reviewer Arquitetural)
+- Artefatos gerenciados em disco com validação de integridade SHA-256
+- Persistência estruturada em formato JSON/JSONL
 
-## Versões validadas
+## Baseline Validada (Status Atual: DF-005.1.3)
 
-- Python: 3.12.16
-- SQLite: 3.54.1
-- Cline CLI: 3.0.76
-- Codex CLI: 0.173.0
-- Bubblewrap: 0.11.1
+- 386 testes aprovados.
+- Cobertura global de código: 99,12% (Quality Gate mínimo: 95%).
+- Ruff e mypy strict aprovados.
+- Versões: Python 3.12.16, uv 0.13.12, Node.js 24.23.0, npm 11.21.3, Cline CLI 3.0.76, Codex CLI 0.173.0.
+- Zero dependências externas de runtime.
+- PEP 561 marker `py.typed` incluído na distribuição.
+- Dry Run funcional e validado.
+- **Execução real bloqueada** com exit code 3 pelo Security Gate.
 
-## Proof of Concept
+## Governança e Documentação Técnica
+
+Consulte a documentação na pasta `docs/` para o status detalhado, arquitetura e infraestrutura:
+- [Status Atual](docs/STATUS.md)
+- [Débitos Técnicos](docs/TECHNICAL_DEBT.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Infraestrutura](docs/INFRASTRUCTURE.md)
+- [ADRs](docs/adr/)
 
 O fluxo PLAN -> REVIEW foi validado em 2026-12-02.
 
