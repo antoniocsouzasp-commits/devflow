@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "task_id": "DF-SELF-01",
+  "objective": "Add a CLI integration regression for an ignored out-of-scope file in the supervised checkout.",
+  "acceptance_criteria": [
+    "Use a disposable synthetic Git repository and an inert ignored file.",
+    "Verify that collect rejects the file and status still reports prepared.",
+    "Verify that the source checkout and its Git state remain unchanged."
+  ],
+  "allowed_paths": [
+    "tests/integration/test_development_scope.py"
+  ],
+  "baseline": "a4a757f83d0a2b0b1221f6552140221a1f917855"
+}

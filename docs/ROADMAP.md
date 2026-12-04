@@ -27,3 +27,4 @@ The Security Gate will remain BLOCKED during all phases prior to final human app
   - **DF-005.9-D2-B and later** — Cross-store admission binding, atomic handoff, fixed-slot launch integration and host lifecycle verification remain pending.
 - **DF-005.10** — Separately authorized limited provider execution. Pending.
 - **DF-005.11** — Controlled PLAN/REVIEW loop release decision. Pending.
+- **DF-BOOT-01-B-R2** — Supervised development CLI implemented in the working tree. Human review and positive namespace validation remain pending. The first proposed task is a CLI regression for an ignored out-of-scope file. [ADR 0005](adr/0005-supervised-development.md)

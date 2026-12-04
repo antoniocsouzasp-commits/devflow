@@ -76,3 +76,34 @@ DF-005.9-B2 implementa admissão de tentativa única, registro SQLite e bloqueio
 global de tentativas não reconciliadas no ambiente sintético do repositório.
 A revisão do arquiteto e a validação no host continuam pendentes. A execução
 real de provedores permanece bloqueada. [ADR 0003](docs/adr/0003-one-shot-execution-admission.md)
+
+## Desenvolvimento supervisionado
+
+Execute o CLI a partir de uma instalação DEVFLOW confiável. Use um diretório
+de evidências gravável fora do repositório de origem. O exemplo fixa a
+baseline histórica de DF-BOOT-01-B-R2. Para a primeira tarefa sobre este fluxo,
+atualize o JSON e a autorização para o commit revisado que inclui o CLI.
+
+```sh
+ROOT=/tmp/devflow-supervised
+BASELINE=a4a757f83d0a2b0b1221f6552140221a1f917855
+.venv/bin/python -m devflow.development --root "$ROOT" prepare \
+  examples/development-task.json --source "$PWD" --approve-baseline "$BASELINE"
+.venv/bin/python -m devflow.development --root "$ROOT" status DF-SELF-01
+```
+
+Abra `prompt.txt` no diretório retornado. Inicie e supervisione a sessão de
+programação diretamente no checkout `workspace`. Encerre a sessão
+antes de coletar as alterações.
+
+```sh
+.venv/bin/python -m devflow.development --root "$ROOT" collect DF-SELF-01
+.venv/bin/python -m devflow.development --root "$ROOT" status DF-SELF-01
+# Após revisar review.diff e candidate.json, atribua SHA ao hash aprovado.
+.venv/bin/python -m devflow.development --root "$ROOT" validate DF-SELF-01 \
+  --authorize-candidate "$SHA"
+```
+
+A validação executa testes somente quando o isolamento local está disponível.
+O resultado de qualidade exige revisão humana. O Security Gate de produção
+permanece **BLOCKED**. [ADR 0005](docs/adr/0005-supervised-development.md)

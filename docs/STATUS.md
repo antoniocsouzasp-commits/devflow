@@ -279,3 +279,11 @@ had 722 passing tests and 99.29% combined coverage. Before independent
 host verification, the restricted workspace recorded 727 passed, ten
 Unix socket failures due to sandbox EPERM, and one listener skip.
 The independent host results above cover all 738 tests.
+
+## DF-BOOT-01-B-R2 supervised development
+
+The working tree adds operator-controlled task preparation, candidate
+collection, and candidate-bound quality validation. The namespaced test
+runner requires host verification. A host that cannot provide isolation
+produces `validation-required`. The autonomous production Security Gate
+remains **BLOCKED**. [ADR 0005](adr/0005-supervised-development.md)

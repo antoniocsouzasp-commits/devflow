@@ -60,3 +60,15 @@ the two contradictions enforced by `Review.from_dict` and exercised by its
 unit tests. Human authority, real provider execution and schema compatibility
 remain open, as do credentials, egress, mount propagation and inherited
 writable descriptors. [ADR 0003](adr/0003-one-shot-execution-admission.md)
+
+## Supervised development
+
+- Verify the positive Bubblewrap path on a compatible Linux host with inert
+  fixtures, including absence of host credentials and network access,
+  candidate import provenance, and termination of descendant processes.
+- Task evidence is local and depends on same-UID trust. A stronger evidence
+  boundary would require an independent authority to own the evidence and
+  approved toolchain. [ADR 0005](adr/0005-supervised-development.md)
+- Bound versioned task input and per-file and aggregate snapshot sizes.
+- Record UTC timestamps and per-check execution durations in quality evidence.
+- Consolidate historical supervised development status and validation records.
