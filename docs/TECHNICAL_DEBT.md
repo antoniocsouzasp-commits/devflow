@@ -20,3 +20,26 @@
 ## Production gate
 
 Critical security debts must be resolved before autonomous execution against HOMEFINANCE or other sensitive projects.
+
+
+## Broker deployment and provider execution
+
+Provider blockers remain open and require closure and
+architect approval before real execution. Integration items need tracked
+remediation. Where they affect accounting, the provider blockers below
+specify the required reconciliation behavior.
+
+| ID | Classification | Open requirement |
+|---|---|---|
+| DF-TD-015 | Integration | Artifact persistence is not transactional across intent, raw output and result files. Define recovery for partial writes and reconcile immutable artifacts by request ID. |
+| DF-TD-016 | Integration | Interrupted execution may leave aggregate cost summaries incomplete. Rebuild them from persisted evidence and identify missing results. |
+| DF-TD-017 | Integration | Semantically invalid provider output may contain valid cost metrics. Preserve reviewed, independently validated billing evidence without treating the provider output as a valid decision. |
+| DF-TD-018 | Provider blocker | Billing classification depends on worker error semantics. Prove which errors guarantee no dispatch and preserve unknown billing for ambiguous outcomes. Reconcile unexpected exceptions after dispatch conservatively, including exceptions during parsing, persistence and shutdown. Account for partial artifacts and interrupted summaries. |
+| DF-TD-019 | Integration | Replace the Orchestrator's concrete Broker adapter type checks with a capability or interface while preserving billing and audit semantics. |
+| DF-TD-020 | Provider blocker | Reconcile the Broker's 180-second maximum with the legacy policy's 600-second maximum. Measure and align total client and worker deadlines, including activation, backlog, request framing, execution, response and cleanup. |
+| DF-TD-021 | Provider blocker | Verify real CLI delimiters and options for both roles, including Cline prompt argument size and retry suppression and Codex stdin, schema and sandbox options. Identify and record the Codex default model under the protected configuration (DF-TD-013). |
+| DF-TD-022 | Provider blocker | Neutralize CLI configuration discovery, hooks, MCP, plugins, skills and rules. Validate auth and writable cache/lock requirements, per-execution temporary directories and their cleanup, and same-UID worker/child signal, procfs, ptrace and credential boundaries (DF-TD-007, DF-TD-010, DF-TD-014). |
+| DF-TD-023 | Provider blocker | Empirically verify cgroup descendant containment, including setsid, double-fork, early main exit, timeout and migration attempts. Check cleanup, resource enforcement and failure handling (DF-TD-006, DF-TD-011). |
+| DF-TD-024 | Provider blocker | Verify actual cross-UID peer authentication in both directions, unauthorized peers, and accepted descriptor separation. Validate service namespace controls and network denial with synthetic workload before considering provider egress. |
+| DF-TD-025 | Deployment and provider blocker | Refresh the protected snapshot from the exact approved commit. Verify manifest, package origin, isolated imports, ownership, non-writability, and effective installed unit configuration on the VM. |
+| DF-TD-026 | NON_BLOCKING | **OPERATIONALLY_RESOLVED.** The infrastructure owner attributed the VM emergency read-only incident to a failure of the physical NVMe access driver on the host notebook. Disabling and re-enabling the driver restored normal operation. The internal driver root cause has not been independently verified. Monitor for recurrence and investigate the root cause if the incident recurs. Continue routine filesystem health and writability checks before deployment. |

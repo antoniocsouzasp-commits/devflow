@@ -48,3 +48,28 @@ The execution runtime and application environments are secured under `/opt/devfl
 - Dry Run successfully executed using the protected executables.
 
 *Note: The third-party supply chain has not been fully audited. Previous installations in the `devflow` home directory have been preserved temporarily but removed from the operational PATH.*
+
+## Broker deployment preparation
+
+DF-005.7.1 adds version-controlled, inactive listener and worker templates
+for the dedicated UID/GID pairs 1002 and 1003. The socket contract requires
+`/run/devflow` at `root:devflow 0750` and two `root:devflow 0660` sockets.
+Apply the specific tmpfiles configuration before any listener start.
+
+The protected snapshot predates the current Broker checkout. Its installed
+package and host enforcement of the proposed controls require verification.
+The independent architect review confirmed systemd `259.9-0ubuntu0.1`
+as PID 1, `cgroup2fs`, and successful `systemd-analyze verify` for all four
+proposed DEVFLOW units. Two unrelated warnings concerned the obsolete
+`CPUAccounting` directive in existing XFS units. Those units were left
+untouched. Socket activation and runtime containment remain future phases.
+
+The previous VM emergency read-only incident is **OPERATIONALLY_RESOLVED**
+and **NON_BLOCKING**. The infrastructure owner reported a failure of the
+physical NVMe access driver on the host notebook. Disabling and re-enabling
+it restored normal operation. The internal driver root cause has not been
+independently verified. Monitor for recurrence and investigate the root
+cause if it recurs. Keep routine filesystem health and writability checks
+in the deployment preflight (DF-TD-026).
+See the [deployment runbook](../deploy/DEPLOYMENT.md) and
+[open blockers](TECHNICAL_DEBT.md#broker-deployment-and-provider-execution).

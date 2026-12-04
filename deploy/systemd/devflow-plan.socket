@@ -1,0 +1,17 @@
+[Unit]
+Description=DEVFLOW PLAN Broker listener
+After=systemd-tmpfiles-setup.service
+ConditionPathIsDirectory=/run/devflow
+
+[Socket]
+ListenStream=/run/devflow/plan.sock
+Accept=yes
+SocketUser=root
+SocketGroup=devflow
+SocketMode=0660
+DirectoryMode=0750
+Backlog=1
+MaxConnections=1
+TriggerLimitIntervalSec=2s
+TriggerLimitBurst=16
+RemoveOnStop=yes

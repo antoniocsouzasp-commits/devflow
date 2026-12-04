@@ -1,0 +1,46 @@
+[Unit]
+Description=DEVFLOW PLAN Broker worker
+CollectMode=inactive-or-failed
+
+[Service]
+Type=exec
+ExitType=main
+User=devflow-cline
+Group=devflow-cline
+WorkingDirectory=/opt/devflow/app
+ExecStart=/opt/devflow/venv/bin/python -I -B -m devflow.broker PLAN
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=disconnected
+PrivateDevices=yes
+ProtectHome=tmpfs
+InaccessiblePaths=-/home/antonio/projetos/devflow -/run/user -/dev/shm
+ProtectProc=invisible
+UMask=0077
+Environment=LANG=C.UTF-8
+UnsetEnvironment=HOME SSH_AUTH_SOCK SSH_AGENT_PID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE AWS_SHARED_CREDENTIALS_FILE AWS_CONFIG_FILE AWS_WEB_IDENTITY_TOKEN_FILE GOOGLE_APPLICATION_CREDENTIALS GOOGLE_API_KEY GEMINI_API_KEY OPENAI_API_KEY CODEX_HOME CLINE_HOME XDG_CONFIG_HOME XDG_RUNTIME_DIR HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=~socket socketpair io_uring_setup io_uring_enter io_uring_register
+
+Delegate=no
+MemoryHigh=1536M
+MemoryMax=2G
+CPUQuota=200%
+TasksMax=128
+TimeoutStartSec=10s
+RuntimeMaxSec=200s
+TimeoutStopSec=5s
+KillMode=control-group
+SendSIGKILL=yes
+Restart=no
