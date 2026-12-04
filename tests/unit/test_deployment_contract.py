@@ -87,6 +87,8 @@ def test_service_contract(role, identity):
             "~socket socketpair io_uring_setup io_uring_enter io_uring_register"
         ),
         "SystemCallArchitectures": "native",
+        "SystemCallErrorNumber": "EPERM",
+        "LimitCORE": "0",
         "UMask": "0077",
         "Delegate": "no",
         "MemoryHigh": "1536M",

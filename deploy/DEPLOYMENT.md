@@ -10,6 +10,28 @@ host, commit, checksums, change window and rollback paths. Run each block after 
 The placeholder commit is the full architect-approved commit containing
 these artifacts. The DF-005.7.1 starting commit predates them.
 
+## DF-005.8-A-R1 configuration-only update
+
+The snapshot refresh and initial controlled activation in sections 1–4
+already occurred in DF-005.7.2 and DF-005.7.3. After separate authorization,
+verify the exact approved R1 commit and stage only the two reviewed worker
+templates. Preserve the installed Python package, previous application
+rollback snapshot and existing runtime. Keep the installed socket units,
+tmpfiles rule and worker authentication directories in place.
+
+With listeners inactive and no worker processes, back up both installed
+worker templates and their metadata. Verify the reviewed four-unit set
+before replacement. Install only the two worker templates, verify the
+installed units, reload the manager, and confirm the effective directives
+with the listeners still inactive. Record the prior and new template
+hashes. Perform any socket activation and synthetic IPC under separate
+authorization.
+
+For configuration-only rollback, restore both saved worker templates,
+verify the restored configuration, reload the manager, and perform the
+process and cgroup checks in section 5. Leave the application and runtime
+trees in place and keep both listeners stopped and the Security Gate blocked.
+
 ## 1. Preflight and stage the approved release
 
 1. Confirm the expected filesystems are healthy and writable. The prior

@@ -10,15 +10,16 @@ Automatizar o ciclo de planejamento, revisão arquitetural, implementação e va
 
 - Python 3.12
 - Orchestrator local (sem privilégios administrativos)
+- Broker de execução autenticado com sockets Unix e identidades dedicadas para PLAN e REVIEW
 - Cline CLI (Agente Planner)
 - Codex CLI (Agente Reviewer Arquitetural)
 - Artefatos gerenciados em disco com validação de integridade SHA-256
 - Persistência estruturada em formato JSON/JSONL
 
-## Baseline Validada (Status Atual: DF-005.1.3)
+## Baseline validada do Broker
 
-- 386 testes aprovados.
-- Cobertura global de código: 99,12% (Quality Gate mínimo: 95%).
+- 738 testes aprovados no host de validação.
+- Cobertura global combinada de 99,30% e cobertura de 100% no ponto de entrada do Broker. O mínimo exigido é 95%.
 - Ruff e mypy strict aprovados.
 - Versões: Python 3.12.16, uv 0.13.12, Node.js 24.23.0, npm 11.21.3, Cline CLI 3.0.76, Codex CLI 0.173.0.
 - Zero dependências externas de runtime.
@@ -35,10 +36,9 @@ Consulte a documentação na pasta `docs/` para o status detalhado, arquitetura 
 - [Infraestrutura](docs/INFRASTRUCTURE.md)
 - [ADRs](docs/adr/)
 
-O fluxo PLAN -> REVIEW foi validado em 2026-12-02.
-
-O Gemini gera um planejamento que é encaminhado
-automaticamente ao Codex para revisão independente.
+Na PoC histórica de 2026-12-02, o Gemini gerou um planejamento que foi
+encaminhado ao Codex para revisão independente. A baseline histórica
+DF-005.1.3 registrou 386 testes aprovados e cobertura de 99,12%.
 
 Decisões possíveis:
 
@@ -61,5 +61,9 @@ Decisões possíveis:
 
 ## Status
 
-PoC PLAN -> REVIEW validada.
-Loop de revisão ainda não implementado.
+O snapshot protegido e as unidades systemd foram instalados e verificados
+nas fases DF-005.7.2 e DF-005.7.3. Os listeners estão inativos após a
+primeira tentativa sintética de PLAN, que falhou com SIGSYS. O diagnóstico
+transitório com retorno EPERM passou. A correção DF-005.8-A-R1 aguarda
+implantação e validação do IPC para PLAN e REVIEW. A execução real de
+provedores permanece bloqueada.

@@ -56,13 +56,18 @@ for the dedicated UID/GID pairs 1002 and 1003. The socket contract requires
 `/run/devflow` at `root:devflow 0750` and two `root:devflow 0660` sockets.
 Apply the specific tmpfiles configuration before any listener start.
 
-The protected snapshot predates the current Broker checkout. Its installed
-package and host enforcement of the proposed controls require verification.
+DF-005.7.2 installed and verified the protected snapshot and all four
+systemd units. DF-005.7.3 completed controlled listener activation.
+Following the first PLAN synthetic failure, both listeners were stopped
+and no service processes remained. The version-controlled R1 templates
+await a configuration-only deployment. Preserve the installed Python
+package, prior application rollback snapshot and existing runtime.
 The independent architect review confirmed systemd `259.9-0ubuntu0.1`
 as PID 1, `cgroup2fs`, and successful `systemd-analyze verify` for all four
 proposed DEVFLOW units. Two unrelated warnings concerned the obsolete
 `CPUAccounting` directive in existing XFS units. Those units were left
-untouched. Socket activation and runtime containment remain future phases.
+untouched. Successful production IPC and runtime containment remain
+pending. See the [incident and diagnostic evidence](STATUS.md#df-0058-a-initial-failure-and-diagnostic).
 
 The previous VM emergency read-only incident is **OPERATIONALLY_RESOLVED**
 and **NON_BLOCKING**. The infrastructure owner reported a failure of the

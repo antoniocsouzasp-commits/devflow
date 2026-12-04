@@ -32,6 +32,8 @@ PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
 SystemCallArchitectures=native
 SystemCallFilter=~socket socketpair io_uring_setup io_uring_enter io_uring_register
+SystemCallErrorNumber=EPERM
+LimitCORE=0
 
 Delegate=no
 MemoryHigh=1536M

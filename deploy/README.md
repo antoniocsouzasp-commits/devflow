@@ -3,9 +3,10 @@
 DF-005.7.1 completed deployment preparation, static verification and
 independent architect review. All four units passed static host verification.
 ADR-0002 governs the design. The Security Gate remains **BLOCKED**.
-DF-005.7.2 covers the separately authorized protected snapshot refresh,
-installation of reviewed configurations and pre-activation checks.
-DF-005.7.3 covers controlled socket activation with provider execution blocked.
+DF-005.7.2 completed the protected snapshot refresh, installation of
+reviewed configurations and pre-activation checks. DF-005.7.3 completed
+controlled socket activation with provider execution blocked. Both
+production listeners are currently inactive after the initial PLAN failure.
 See the [deployment and rollback runbook](DEPLOYMENT.md).
 
 | Role | Listener | Accepted-connection template | Static user and group |
@@ -61,6 +62,11 @@ provider response. Startup diagnostics use fixed text and a nonzero status.
   native-architecture syscall filter denies creating even new Unix sockets
   and socketpairs, including access to services via filesystem sockets.
   The filter also blocks io_uring as an alternate socket creation path.
+  R1 preserves the denylist and sets `SystemCallErrorNumber=EPERM` so
+  denied calls return a permission error. The previous fatal action
+  terminated the worker with SIGSYS. `LimitCORE=0` is defense in depth. A kernel
+  `core_pattern` that pipes dumps to a handler may ignore this limit.
+  See the [incident and transient diagnostic](../docs/STATUS.md#df-0058-a-initial-failure-and-diagnostic).
   PID 1 sets up the accepted socket and journal descriptors before the
   worker uses them. The worker operates on those inherited descriptors.
 
@@ -78,9 +84,9 @@ limit, 1536 MiB memory pressure threshold, 2 GiB memory ceiling, two CPU
 equivalents and 128 tasks. These values are initial limits. In particular,
 the memory ceiling is not a separate swap ceiling.
 
-DF-005.7.3 must verify listener startup. DF-005.8 must verify network
-denial, inherited socket use, journal separation, actual peer UIDs, and
-cgroup cleanup on the target VM. Use
+DF-005.8 must verify successful synthetic production IPC for PLAN and
+REVIEW, network denial, inherited socket use, journal separation, actual
+peer UIDs, and cgroup cleanup on the target VM. Use
 separately reviewed synthetic fixtures for setsid, double-fork, early main
 process exit, timeout, and attempts to move a process between cgroups.
 Check process listings and cgroup population after every case. Exercise
