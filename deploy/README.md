@@ -5,8 +5,10 @@ independent architect review. All four units passed static host verification.
 ADR-0002 governs the design. The Security Gate remains **BLOCKED**.
 DF-005.7.2 completed the protected snapshot refresh, installation of
 reviewed configurations and pre-activation checks. DF-005.7.3 completed
-controlled socket activation with provider execution blocked. Both
-production listeners are currently inactive after the initial PLAN failure.
+controlled socket activation with provider execution blocked. The installed
+seccomp correction passed synthetic positive IPC, negative authentication
+and negative contract checks. Both listeners are active on that installed
+configuration. C1-R1 proposes a separate configuration update.
 See the [deployment and rollback runbook](DEPLOYMENT.md).
 
 | Role | Listener | Accepted-connection template | Static user and group |
@@ -47,8 +49,14 @@ provider response. Startup diagnostics use fixed text and a nonzero status.
   memory are explicitly masked where present. Artifacts outside these paths
   require reviewed ownership, ACLs and ancestor traversal permissions before
   activation. Artifact roots can be selected by callers.
-- `ProtectSystem=strict` pairs with disconnected private /tmp and /var/tmp.
-  These are the ordinary writable file locations for the worker in this
+- `ProtectSystem=strict` made the root mount read-only in the diagnostic.
+  The separate /run tmpfs remained writable under the installed templates.
+  C1-R1 adds `ReadOnlyPaths=/run` to restrict writes through that path
+  within each worker mount namespace. Mount propagation and inherited writable
+  descriptors require separate validation. Transient services passed 72
+  checks with the proposed directive. Corrected-template production
+  activation and IPC remain pending. See the [diagnostic evidence](../docs/STATUS.md#df-0058-c1-filesystem-finding-and-correction-candidate).
+  Disconnected private /tmp and /var/tmp remain writable in this
   deployment. `UMask=0077` restricts new files. Temporary memory and PID
   consumption count against the instance limits. The worker gets no
   persistent writable storage from the unit.
@@ -62,7 +70,7 @@ provider response. Startup diagnostics use fixed text and a nonzero status.
   native-architecture syscall filter denies creating even new Unix sockets
   and socketpairs, including access to services via filesystem sockets.
   The filter also blocks io_uring as an alternate socket creation path.
-  R1 preserves the denylist and sets `SystemCallErrorNumber=EPERM` so
+  The installed seccomp correction preserves the denylist and sets `SystemCallErrorNumber=EPERM` so
   denied calls return a permission error. The previous fatal action
   terminated the worker with SIGSYS. `LimitCORE=0` is defense in depth. A kernel
   `core_pattern` that pipes dumps to a handler may ignore this limit.
@@ -84,9 +92,10 @@ limit, 1536 MiB memory pressure threshold, 2 GiB memory ceiling, two CPU
 equivalents and 128 tasks. These values are initial limits. In particular,
 the memory ceiling is not a separate swap ceiling.
 
-DF-005.8 must verify successful synthetic production IPC for PLAN and
-REVIEW, network denial, inherited socket use, journal separation, actual
-peer UIDs, and cgroup cleanup on the target VM. Use
+DF-005.8 must revalidate synthetic production IPC for PLAN and REVIEW
+with the corrected templates. Broader network isolation, inherited socket
+use and descriptor boundaries, journal separation and descendant cleanup
+remain to be verified on the target VM. Use
 separately reviewed synthetic fixtures for setsid, double-fork, early main
 process exit, timeout, and attempts to move a process between cgroups.
 Check process listings and cgroup population after every case. Exercise

@@ -75,6 +75,7 @@ def test_service_contract(role, identity):
         "CapabilityBoundingSet": "",
         "AmbientCapabilities": "",
         "ProtectSystem": "strict",
+        "ReadOnlyPaths": "/run",
         "ProtectKernelTunables": "yes",
         "ProtectKernelModules": "yes",
         "ProtectControlGroups": "yes",

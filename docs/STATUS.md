@@ -1,7 +1,7 @@
 # DEVFLOW - Project Status
 
 Date: 2026-12-04
-Current phase — DF-005.8-A-R1 seccomp compatibility correction
+Current phase — DF-005.8-C1-R1 explicit host runtime filesystem protection
 
 ## DF-005.7.1 independent host evidence
 
@@ -50,11 +50,90 @@ interpreter and existing containment controls with
 | Exit and resources | `0/SUCCESS`, 69 ms runtime, 60 ms CPU time, 9.7 MB peak memory, zero swap |
 | Final state | Zero service processes, installed configuration unchanged, production listeners inactive |
 
-The diagnostic confirms compatibility with the tested imports and
-denials. Inherited-socket handling, production IPC for both roles,
-exhaustive network denial and descendant containment remain pending.
-R1 prepares version-controlled changes only. The installed worker still
-uses `runner=None` and the production Security Gate remains blocked.
+The transient diagnostic confirmed compatibility with the tested imports
+and denials. The initial PLAN request remains an unknown transport outcome.
+
+## DF-005.8-A-R3, A-R4, B1 and B2 operational evidence
+
+A-R3 installed the EPERM and `LimitCORE=0` correction. Both worker
+templates passed static verification and effective configuration
+inspection. The application, Python environment, existing runtime and
+original application rollback were preserved.
+
+A-R4 completed the first successful synthetic IPC exchanges on the
+protected deployment. The correlated replies both returned
+`ExecutionErrorCode.INTERNAL_ERROR` with `Provider execution is blocked`.
+
+| Role | Request ID | Elapsed |
+|---|---|---|
+| PLAN | `c65e95bb-c385-454a-bb85-4c9158470395` | 69.3 ms |
+| REVIEW | `b71bed67-f6ca-45c1-bd58-5d1159de5861` | 67.5 ms |
+
+Both workers deactivated and no processes or populated worker cgroups
+remained. No new fatal seccomp events appeared in the inspected journal.
+
+B1 passed all eight negative authentication cases. DAC returned `EACCES`
+for UID 1000, 1002 and 1003 on both listeners without activating a worker.
+Both UID 0 requests returned `PEER_AUTHENTICATION_FAILED` before request
+parsing. No workers remained. The UID 0 results establish the protocol
+identity restriction. Protection against a malicious host administrator
+is outside the evidence.
+
+B2 passed all twelve negative contract cases, covering malformed JSON,
+invalid protocol version, unknown field, invalid UUID, unapproved model,
+forbidden ACT action, PLAN sent to REVIEW, REVIEW sent to PLAN, excessive
+PLAN payload, truncated frame, oversized frame header and trailing
+frame data. Two subsequent valid requests returned the provider-blocked
+response. B2 accepted 14 connections, seven per listener. All workers
+deactivated and no processes or populated worker cgroups remained.
+
+The accumulated positive, negative authentication, negative contract
+and post-rejection availability evidence covers 24 successful operational
+tests after the seccomp correction. The supplied host baseline has 738
+passing tests, 99.30% global combined coverage and nine synchronized Git
+checkpoints. Both listeners are active at nine accepted and zero active
+connections each, with no service processes remaining. Adversarial
+descendant containment remains pending.
+
+## DF-005.8-C1 filesystem finding and correction candidate
+
+The initial PLAN diagnostic opened a synthetic world-writable canary under
+/run for writing. Follow-up diagnostics for both identities found a
+read-only root mount and `EROFS` for canaries under /opt and /var/lib.
+/run remained a writable tmpfs in the service namespace. Ordinary host
+DAC allowed both identities to write the canaries. No content was modified.
+The architect requires explicit /run write protection before provider
+authorization.
+
+Transient services reproduced the installed security directives and added
+`ReadOnlyPaths=/run`. Both passed 36 checks, totaling **72**.
+
+| Role | Effective UID/GID | Runtime | CPU time | Peak memory | Exit |
+|---|---|---|---|---|---|
+| PLAN | 1002/1002 | 77 ms | 66 ms | 10.3 MB | 0/SUCCESS |
+| REVIEW | 1003/1003 | 72 ms | 63 ms | 10.4 MB | 0/SUCCESS |
+
+Both verified zero effective, permitted, bounding and ambient
+capabilities, NoNewPrivs, seccomp mode with 12 filters, separate mount
+and network namespaces, denial of AF_UNIX, AF_INET and AF_INET6 stream
+and datagram creation and socketpair denial. All four tested homes
+were hidden. App, venv and runtime were non-writable. Application and
+configuration rollback directories were inaccessible. /, /run, /opt and
+/var/lib had read-only mount flags. World-writable /run and /opt canaries
+returned `EROFS` (30). The host /tmp marker was hidden and private /tmp
+and /var/tmp supported read/write. /dev/null worked, selected sensitive
+device paths were absent, each service had dedicated diagnostic cgroup
+membership, selected forbidden environment variables were absent and
+Broker imports succeeded.
+
+The host remained writable. Synthetic fixtures were unchanged and removed.
+Production configuration and listener counters stayed unchanged and no
+service processes remained. The transient services substituted the
+execution command, descriptor setup and runtime limit. Production socket
+activation and IPC with the corrected templates remain pending. The
+checks leave exhaustive filesystem and network isolation, mount propagation,
+inherited writable descriptors and adversarial cgroup containment open.
+The production Security Gate remains blocked.
 
 ## Historical DF-005.1.3 baseline
 

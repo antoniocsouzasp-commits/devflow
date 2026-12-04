@@ -58,16 +58,28 @@ Apply the specific tmpfiles configuration before any listener start.
 
 DF-005.7.2 installed and verified the protected snapshot and all four
 systemd units. DF-005.7.3 completed controlled listener activation.
-Following the first PLAN synthetic failure, both listeners were stopped
-and no service processes remained. The version-controlled R1 templates
-await a configuration-only deployment. Preserve the installed Python
-package, prior application rollback snapshot and existing runtime.
+The installed seccomp correction passed static and effective configuration
+inspection in DF-005.8-A-R3. The supplied host baseline has both listeners
+active with nine accepted and zero active connections each and no
+remaining worker processes.
+
+| Protected deployment item | Provenance |
+|---|---|
+| Application commit | `f76a73c93e42affaff378c633b28298067b04eeb` |
+| Installed configuration commit | `c83544acc6696fee15e64d32ee4e6d24425df9c3` |
+| Installed configuration release | `/opt/devflow/config-release-c83544a` |
+| Installed configuration manifest SHA-256 | `aab14472a14816ac042dc50345e7d86f09f89ab8285441e983dc5ccae909065b` |
+
+DF-005.8-C1-R1 proposes a configuration-only change. Preserve the installed
+Python package, previous application rollback, current configuration
+release for rollback and existing runtime.
 The independent architect review confirmed systemd `259.9-0ubuntu0.1`
 as PID 1, `cgroup2fs`, and successful `systemd-analyze verify` for all four
 proposed DEVFLOW units. Two unrelated warnings concerned the obsolete
 `CPUAccounting` directive in existing XFS units. Those units were left
-untouched. Successful production IPC and runtime containment remain
-pending. See the [incident and diagnostic evidence](STATUS.md#df-0058-a-initial-failure-and-diagnostic).
+untouched. Synthetic production IPC passed for the installed seccomp
+configuration. The proposed /run correction still needs activation and
+IPC verification. See the [operational and diagnostic evidence](STATUS.md#df-0058-a-r3-a-r4-b1-and-b2-operational-evidence).
 
 The previous VM emergency read-only incident is **OPERATIONALLY_RESOLVED**
 and **NON_BLOCKING**. The infrastructure owner reported a failure of the

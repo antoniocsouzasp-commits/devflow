@@ -62,8 +62,11 @@ Decisões possíveis:
 ## Status
 
 O snapshot protegido e as unidades systemd foram instalados e verificados
-nas fases DF-005.7.2 e DF-005.7.3. Os listeners estão inativos após a
-primeira tentativa sintética de PLAN, que falhou com SIGSYS. O diagnóstico
-transitório com retorno EPERM passou. A correção DF-005.8-A-R1 aguarda
-implantação e validação do IPC para PLAN e REVIEW. A execução real de
-provedores permanece bloqueada.
+nas fases DF-005.7.2 e DF-005.7.3. Após a falha inicial de PLAN com SIGSYS,
+a correção seccomp foi instalada e os testes sintéticos de IPC para PLAN
+e REVIEW passaram, incluindo os casos negativos de autenticação e
+contrato. Os listeners permanecem ativos com essa configuração. A
+proposta DF-005.8-C1-R1 torna /run somente leitura no namespace dos
+workers e passou em 72 verificações transitórias. A implantação e a
+revalidação do IPC com essa proposta estão pendentes. A execução real
+de provedores permanece bloqueada.
