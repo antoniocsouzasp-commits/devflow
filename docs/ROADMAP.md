@@ -22,6 +22,8 @@ The Security Gate will remain BLOCKED during all phases prior to final human app
   - **DF-005.9-B2** — One-shot synthetic admission implemented in the repository. Independent B3 host tests passed and the architect accepted the architecture. [ADR 0003](adr/0003-one-shot-execution-admission.md)
   - **DF-005.9-B4-R1** — Targeted REVIEW binding, ledger semantic integrity and cross-process reconciliation checks. Awaiting architect review. Deployed authority and executor isolation still require host validation.
   - **DF-005.9-C** — Pending separate authorization.
-  - **DF-005.9-D** — OS-isolated executor and lifecycle verification pending.
+  - **DF-005.9-D1** — Architecture approved for synthetic implementation. Real execution remains blocked.
+  - **DF-005.9-D2-A-R1** — Independent synthetic durable launch fence implemented. [ADR 0004](adr/0004-provider-executor-isolation.md)
+  - **DF-005.9-D2-B and later** — Cross-store admission binding, atomic handoff, fixed-slot launch integration and host lifecycle verification remain pending.
 - **DF-005.10** — Separately authorized limited provider execution. Pending.
 - **DF-005.11** — Controlled PLAN/REVIEW loop release decision. Pending.

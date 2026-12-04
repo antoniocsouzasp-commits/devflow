@@ -1,7 +1,7 @@
 # DEVFLOW - Project Status
 
 Date: 2026-12-04
-Current phase — DF-005.9-B4-R1 targeted synthetic admission corrections, awaiting architect review
+Current phase — DF-005.9-D2-A-R1 synthetic durable launch fence
 
 ## Operator-supplied installed baseline
 
@@ -100,6 +100,19 @@ were Unix socket I/O or shutdown denials (EPERM). The same restriction skipped
 five admission cases and one existing listener case. Global combined coverage
 was 97.82% and admission component coverage was 92.60%. Ruff lint and format,
 mypy for source and the review-loop CLI, and the Git whitespace check passed.
+
+## DF-005.9-D2-A-R1 synthetic durable launch fence
+
+The supplied D1 decision approves synthetic implementation. The repository
+now has an independent SQLite fence for launch decisions, retirement and a
+global PLAN/REVIEW hold. The admission ledger keeps its own unresolved hold.
+Historical independent validation for baseline
+`88c4c16847f0ce8d6cce3dc67c0049afe6c9dcce` recorded 849 passing tests and
+97.82% aggregate coverage. The D2-A-R1 sandbox run passed all 66 focused
+tests. The full run passed 899 and recorded ten framing failures and six
+skips from Unix socket EPERM restrictions. Neither run deselected tests.
+Combined branch coverage was 97.43% overall and 94.44% for the fence.
+Production execution remains blocked. [ADR 0004](adr/0004-provider-executor-isolation.md)
 
 ## DF-005.7.1 independent host evidence
 
