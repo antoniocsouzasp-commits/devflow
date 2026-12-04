@@ -115,6 +115,19 @@ class ArtifactStore:
         cycle: int | None = None,
         replace: bool = False,
     ) -> Path:
+        return self.write_bytes(
+            name, content.encode("utf-8"), cycle=cycle, replace=replace
+        )
+
+    def write_bytes(
+        self,
+        name: str,
+        content: bytes,
+        *,
+        cycle: int | None = None,
+        replace: bool = False,
+    ) -> Path:
+        """Atomically publish exact bytes with the usual artifact protections."""
         name = validate_name(name)
 
         directory = self._directory(cycle)
@@ -130,9 +143,7 @@ class ArtifactStore:
 
         try:
             with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                newline="",
+                mode="wb",
                 dir=directory,
                 prefix=".artifact-",
                 delete=False,

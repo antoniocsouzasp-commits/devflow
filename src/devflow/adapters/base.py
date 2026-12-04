@@ -5,6 +5,7 @@ from hashlib import sha256
 from typing import Protocol
 
 from devflow.adapters.process import ProcessResult
+from devflow.broker.contracts import ExecutionResponse
 from devflow.contracts import Review, require_text
 from devflow.metrics import UsageMetrics
 
@@ -15,7 +16,7 @@ class AdapterError(RuntimeError):
     def __init__(
         self,
         message: str,
-        process: ProcessResult | None = None,
+        process: ProcessResult | ExecutionResponse | None = None,
     ) -> None:
         super().__init__(message)
         self.process = process
@@ -34,7 +35,7 @@ class PlannerResult:
     plan: str
     model: str
     usage: UsageMetrics
-    process: ProcessResult
+    process: ProcessResult | ExecutionResponse
 
     def __post_init__(self) -> None:
         require_text(self.plan, "plan")
@@ -58,7 +59,7 @@ class ReviewerResult:
     review: Review
     plan_sha256: str
     usage: UsageMetrics
-    process: ProcessResult
+    process: ProcessResult | ExecutionResponse
 
 
 class Planner(Protocol):

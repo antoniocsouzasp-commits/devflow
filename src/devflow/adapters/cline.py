@@ -119,31 +119,7 @@ class ClineAdapter:
             )
 
         try:
-            events = parse_events(process.stdout)
-
-            self._validate_events(events)
-
-            terminal = require_single_event(events, "run_result")
-
-            if terminal is not events[-1]:
-                raise ContractError("Unexpected events after Cline result")
-
-            if terminal.get("finishReason") != "completed":
-                raise ContractError("Cline did not complete successfully")
-
-            model_data = terminal.get("model")
-
-            if not isinstance(model_data, dict):
-                raise ContractError("Missing Cline model metadata")
-
-            actual_model = require_text(model_data.get("id"), "model.id")
-
-            if actual_model != self._model:
-                raise ContractError("Unexpected Cline model")
-
-            plan = require_text(terminal.get("text"), "plan")
-
-            usage = UsageMetrics.from_cline(terminal.get("aggregateUsage"))
+            plan, actual_model, usage = parse_cline_result(process.stdout, self._model)
 
         except ContractError as exc:
             raise AdapterError(
@@ -158,48 +134,81 @@ class ClineAdapter:
             process=process,
         )
 
-    @staticmethod
-    def _validate_events(
-        events: tuple[dict[str, object], ...],
-    ) -> None:
-        for event in events:
-            kind = event.get("type")
 
-            if not isinstance(kind, str) or kind not in ALLOWED_EVENT_TYPES:
-                raise ContractError(f"Unexpected Cline event: {kind}")
+def parse_cline_result(
+    stdout: str, expected_model: str
+) -> tuple[str, str, UsageMetrics]:
+    """Validate the provider event stream and extract the result and usage."""
+    events = parse_events(stdout)
 
-            if kind == "hook_event":
-                hook = event.get("hookEventName")
+    _validate_events(events)
 
-                if not isinstance(hook, str) or hook not in ALLOWED_HOOK_EVENTS:
-                    raise ContractError(f"Unexpected Cline hook: {hook}")
+    terminal = require_single_event(events, "run_result")
 
-            if kind == "agent_event":
-                detail = event.get("event")
+    if terminal is not events[-1]:
+        raise ContractError("Unexpected events after Cline result")
 
-                if not isinstance(detail, dict):
-                    raise ContractError("Invalid Cline agent event")
+    if terminal.get("finishReason") != "completed":
+        raise ContractError("Cline did not complete successfully")
 
-                detail_type = detail.get("type")
+    model_data = terminal.get("model")
 
-                if (
-                    not isinstance(detail_type, str)
-                    or detail_type not in ALLOWED_AGENT_EVENTS
-                ):
-                    raise ContractError("Unexpected Cline agent activity")
+    if not isinstance(model_data, dict):
+        raise ContractError("Missing Cline model metadata")
 
-                if detail.get("contentType") == "tool":
-                    raise ContractError("Cline attempted tool use")
+    actual_model = require_text(model_data.get("id"), "model.id")
 
-                if detail_type == "iteration_end":
-                    if detail.get("hadToolCalls") is not False:
-                        raise ContractError("Cline reported tool activity")
+    if actual_model != expected_model:
+        raise ContractError("Unexpected Cline model")
 
-                    count = detail.get("toolCallCount")
+    plan = require_text(terminal.get("text"), "plan")
 
-                    if type(count) is not int or count != 0:
-                        raise ContractError("Invalid Cline tool call count")
+    usage = UsageMetrics.from_cline(terminal.get("aggregateUsage"))
 
-                if detail_type == "done":
-                    if detail.get("reason") != "completed":
-                        raise ContractError("Unsuccessful Cline completion")
+    return plan, actual_model, usage
+
+
+def _validate_events(
+    events: tuple[dict[str, object], ...],
+) -> None:
+    for event in events:
+        kind = event.get("type")
+
+        if not isinstance(kind, str) or kind not in ALLOWED_EVENT_TYPES:
+            raise ContractError(f"Unexpected Cline event: {kind}")
+
+        if kind == "hook_event":
+            hook = event.get("hookEventName")
+
+            if not isinstance(hook, str) or hook not in ALLOWED_HOOK_EVENTS:
+                raise ContractError(f"Unexpected Cline hook: {hook}")
+
+        if kind == "agent_event":
+            detail = event.get("event")
+
+            if not isinstance(detail, dict):
+                raise ContractError("Invalid Cline agent event")
+
+            detail_type = detail.get("type")
+
+            if (
+                not isinstance(detail_type, str)
+                or detail_type not in ALLOWED_AGENT_EVENTS
+            ):
+                raise ContractError("Unexpected Cline agent activity")
+
+            if detail.get("contentType") == "tool":
+                raise ContractError("Cline attempted tool use")
+
+            if detail_type == "iteration_end":
+                if detail.get("hadToolCalls") is not False:
+                    raise ContractError("Cline reported tool activity")
+
+                count = detail.get("toolCallCount")
+
+                if type(count) is not int or count != 0:
+                    raise ContractError("Invalid Cline tool call count")
+
+            if detail_type == "done":
+                if detail.get("reason") != "completed":
+                    raise ContractError("Unsuccessful Cline completion")

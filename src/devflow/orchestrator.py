@@ -1,10 +1,13 @@
 """Deterministic multi-agent planning and review orchestration."""
 
 import json
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 from decimal import ROUND_CEILING, Decimal, localcontext
 
 from devflow.adapters.base import AdapterError, Planner, Reviewer
+from devflow.adapters.broker import BrokerAdapterError, BrokerPlanner, BrokerReviewer
+from devflow.adapters.process import ProcessResult
 from devflow.artifacts import ArtifactError, ArtifactStore
 from devflow.contracts import RunStatus, require_text
 from devflow.policies import ExecutionPolicy
@@ -12,7 +15,7 @@ from devflow.policies import ExecutionPolicy
 
 @dataclass(frozen=True, slots=True)
 class RunResult:
-    """Final result of one planning execution."""
+    """Final result, with planner cost limited to known provider estimates."""
 
     run_id: str
     task_id: str
@@ -21,6 +24,7 @@ class RunResult:
     planner_cost_usd: Decimal
     approved_plan_sha256: str | None
     implementation_authorized: bool = False
+    unknown_planner_cost_request_ids: tuple[str, ...] = ()
 
 
 class Orchestrator:
@@ -38,6 +42,13 @@ class Orchestrator:
         self._reviewer = reviewer
         self._store = store
         self._policy = policy or ExecutionPolicy()
+        for adapter in (planner, reviewer):
+            if isinstance(adapter, (BrokerPlanner, BrokerReviewer)) and (
+                adapter.store is not store
+            ):
+                raise ValueError(
+                    "Broker adapter must use the orchestration artifact store"
+                )
 
     def _set_status(
         self,
@@ -120,12 +131,24 @@ class Orchestrator:
                 "max_cycles": self._policy.max_cycles,
                 "timeout_seconds": (self._policy.timeout_seconds),
                 "max_planner_cost_usd": str(self._policy.max_planner_cost),
+                "planner_budget_basis": (
+                    "Provider-reported estimates. No guaranteed provider-side ceiling."
+                ),
                 "implementation_authorized": False,
             },
         )
 
         cycle = 0
         total_cost = Decimal("0")
+        unknown_planner_costs: list[str] = []
+
+        def add_planner_cost(cost: Decimal) -> None:
+            nonlocal total_cost
+            with localcontext() as context:
+                context.prec = 50
+                context.rounding = ROUND_CEILING
+                total_cost += cost
+
         approved_hash: str | None = None
         history: list[dict[str, object]] = []
 
@@ -141,25 +164,29 @@ class Orchestrator:
                 status = RunStatus.PLANNING
                 self._set_status(status, cycle)
 
+                planner_prompt = self._planner_prompt(task_json, history)
                 try:
-                    planned = self._planner.plan(
-                        self._planner_prompt(task_json, history),
-                        timeout_seconds=(self._policy.timeout_seconds),
-                    )
-                except AdapterError as exc:
-                    if exc.process is not None:
-                        self._store.write_process(
-                            "planner",
-                            exc.process,
+                    if isinstance(self._planner, BrokerPlanner):
+                        planned = self._planner.plan(
+                            planner_prompt,
+                            timeout_seconds=self._policy.timeout_seconds,
                             cycle=cycle,
                         )
+                    else:
+                        planned = self._planner.plan(
+                            planner_prompt, timeout_seconds=self._policy.timeout_seconds
+                        )
+                except AdapterError as exc:
+                    if isinstance(exc.process, ProcessResult):
+                        self._store.write_process("planner", exc.process, cycle=cycle)
                     raise
 
-                self._store.write_process(
-                    "planner",
-                    planned.process,
-                    cycle=cycle,
-                )
+                if isinstance(planned.process, ProcessResult):
+                    self._store.write_process("planner", planned.process, cycle=cycle)
+
+                cost = planned.usage.reported_cost_usd
+                if cost is not None:
+                    add_planner_cost(cost)
 
                 metrics = planned.usage.to_dict()
                 metrics["model"] = planned.model
@@ -173,15 +200,8 @@ class Orchestrator:
                     cycle=cycle,
                 )
 
-                cost = planned.usage.reported_cost_usd
-
                 if cost is None:
                     raise AdapterError("Planner cost unavailable")
-
-                with localcontext() as context:
-                    context.prec = 50
-                    context.rounding = ROUND_CEILING
-                    total_cost += cost
 
                 plan_hash = self._store.write_plan(
                     planned.plan,
@@ -204,26 +224,28 @@ class Orchestrator:
                 status = RunStatus.PLAN_REVIEW
                 self._set_status(status, cycle)
 
+                reviewer_prompt = self._reviewer_prompt(task_json, history)
                 try:
-                    reviewed = self._reviewer.review(
-                        self._reviewer_prompt(task_json, history),
-                        plan=planned.plan,
-                        timeout_seconds=(self._policy.timeout_seconds),
-                    )
-                except AdapterError as exc:
-                    if exc.process is not None:
-                        self._store.write_process(
-                            "reviewer",
-                            exc.process,
+                    if isinstance(self._reviewer, BrokerReviewer):
+                        reviewed = self._reviewer.review(
+                            reviewer_prompt,
+                            plan=planned.plan,
+                            timeout_seconds=self._policy.timeout_seconds,
                             cycle=cycle,
                         )
+                    else:
+                        reviewed = self._reviewer.review(
+                            reviewer_prompt,
+                            plan=planned.plan,
+                            timeout_seconds=self._policy.timeout_seconds,
+                        )
+                except AdapterError as exc:
+                    if isinstance(exc.process, ProcessResult):
+                        self._store.write_process("reviewer", exc.process, cycle=cycle)
                     raise
 
-                self._store.write_process(
-                    "reviewer",
-                    reviewed.process,
-                    cycle=cycle,
-                )
+                if isinstance(reviewed.process, ProcessResult):
+                    self._store.write_process("reviewer", reviewed.process, cycle=cycle)
 
                 metrics = reviewed.usage.to_dict()
                 metrics["cycle"] = cycle
@@ -288,7 +310,27 @@ class Orchestrator:
 
                 self._set_status(status, cycle)
 
+        except KeyboardInterrupt:
+            with suppress(Exception, KeyboardInterrupt):
+                self._set_status(RunStatus.FAILED, cycle)
+            with suppress(Exception, KeyboardInterrupt):
+                self._store.write_json(
+                    "error.json",
+                    {
+                        "error_type": "KeyboardInterrupt",
+                        "message": "Orchestration interrupted",
+                        "cycle": cycle,
+                        "accumulated_planner_cost_usd": str(total_cost),
+                    },
+                )
+            raise
         except Exception as exc:
+            if isinstance(exc, BrokerAdapterError) and status is RunStatus.PLANNING:
+                if exc.billing in {"unknown", "unpriced"}:
+                    unknown_planner_costs.append(exc.request_id)
+                if exc.usage is not None and exc.usage.reported_cost_usd is not None:
+                    add_planner_cost(exc.usage.reported_cost_usd)
+
             status = RunStatus.FAILED
             approved_hash = None
 
@@ -298,6 +340,11 @@ class Orchestrator:
                     "error_type": type(exc).__name__,
                     "message": str(exc),
                     "cycle": cycle,
+                    **(
+                        {"broker": exc.audit}
+                        if isinstance(exc, BrokerAdapterError)
+                        else {}
+                    ),
                 },
             )
 
@@ -308,6 +355,7 @@ class Orchestrator:
             cycles=cycle,
             planner_cost_usd=total_cost,
             approved_plan_sha256=approved_hash,
+            unknown_planner_cost_request_ids=tuple(unknown_planner_costs),
         )
 
         self._store.write_json(
@@ -318,6 +366,7 @@ class Orchestrator:
                 "status": result.status.value,
                 "cycles": result.cycles,
                 "planner_cost_usd": str(result.planner_cost_usd),
+                "unknown_planner_cost_request_ids": unknown_planner_costs,
                 "approved_plan_sha256": (result.approved_plan_sha256),
                 "planner_metrics": planner_metrics,
                 "reviewer_metrics": reviewer_metrics,
