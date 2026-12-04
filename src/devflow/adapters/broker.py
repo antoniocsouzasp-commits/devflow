@@ -1,7 +1,10 @@
 """Planner and reviewer adapters for the authenticated execution Broker."""
 
+from __future__ import annotations
+
 from collections.abc import Callable
 from contextlib import suppress
+from dataclasses import dataclass
 from decimal import DecimalException
 from typing import Protocol
 from uuid import uuid4
@@ -64,14 +67,14 @@ class _BrokerAdapter:
         self._client = client
         self.store = store
 
-    def _execute[T: (PlannerResult, ReviewerResult)](
-        self,
+    @staticmethod
+    def _prepare(
         action: ExecutionAction,
         payload: str,
         timeout_seconds: int,
-        cycle: int | None,
-        parse: Callable[[ExecutionResponse], T],
-    ) -> T:
+        prompt: str,
+        plan_hash: str | None = None,
+    ) -> PreparedRequest:
         try:
             request = ExecutionRequest(
                 "request",
@@ -84,14 +87,27 @@ class _BrokerAdapter:
             )
         except BrokerContractError:
             raise AdapterError("Invalid Broker request before dispatch") from None
+        return PreparedRequest(
+            request,
+            request.request_id,
+            text_sha256(prompt),
+            plan_hash,
+            text_sha256(payload),
+        )
 
-        agent = "planner" if action is ExecutionAction.PLAN else "reviewer"
+    def _execute[T: (PlannerResult, ReviewerResult)](
+        self,
+        request: ExecutionRequest,
+        cycle: int | None,
+        parse: Callable[[ExecutionResponse], T],
+    ) -> T:
+        agent = "planner" if request.action is ExecutionAction.PLAN else "reviewer"
         prefix = agent if cycle is not None else f"{agent}.{request.request_id}"
         intent = {
             "request_id": request.request_id,
-            "action": action.value,
+            "action": request.action.value,
             "model": request.model,
-            "timeout_seconds": timeout_seconds,
+            "timeout_seconds": request.timeout_seconds,
             "phase": "dispatch_intent",
             "transmission": "unknown",
             "provider_outcome": "unknown",
@@ -233,15 +249,64 @@ class _BrokerAdapter:
         return result
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedRequest:
+    """Exact v1 request and the input binding established during preparation."""
+
+    request: ExecutionRequest
+    request_id: str
+    prompt_digest: str
+    plan_digest: str | None
+    payload_digest: str
+
+    def compatible(
+        self,
+        action: ExecutionAction,
+        prompt: str,
+        timeout_seconds: int,
+        plan_digest: str | None = None,
+        *,
+        expected_payload: str,
+    ) -> ExecutionRequest:
+        try:
+            self.request.__post_init__()
+            matches = (
+                self.request.action is action
+                and self.request.request_id == self.request_id
+                and type(timeout_seconds) is int
+                and self.request.timeout_seconds == timeout_seconds
+                and self.prompt_digest == text_sha256(prompt)
+                and self.plan_digest == plan_digest
+                and self.payload_digest == text_sha256(self.request.payload)
+                and self.request.payload == expected_payload
+            )
+        except (BrokerContractError, UnicodeError):
+            matches = False
+        if not matches:
+            raise AdapterError("Prepared Broker request does not match adapter inputs")
+        return self.request
+
+
 class BrokerPlanner(_BrokerAdapter):
     """Submit PLAN using the allowlisted Cline model."""
 
+    def prepare(self, prompt: str, *, timeout_seconds: int) -> PreparedRequest:
+        return self._prepare(ExecutionAction.PLAN, prompt, timeout_seconds, prompt)
+
     def plan(
-        self, prompt: str, *, timeout_seconds: int, cycle: int | None = None
+        self,
+        prompt: str,
+        *,
+        timeout_seconds: int,
+        cycle: int | None = None,
+        prepared: PreparedRequest | None = None,
     ) -> PlannerResult:
-        return self._execute(
-            ExecutionAction.PLAN, prompt, timeout_seconds, cycle, self._parse
+        if prepared is None:
+            prepared = self.prepare(prompt, timeout_seconds=timeout_seconds)
+        request = prepared.compatible(
+            ExecutionAction.PLAN, prompt, timeout_seconds, expected_payload=prompt
         )
+        return self._execute(request, cycle, self._parse)
 
     @staticmethod
     def _parse(reply: ExecutionResponse) -> PlannerResult:
@@ -254,21 +319,44 @@ class BrokerPlanner(_BrokerAdapter):
 class BrokerReviewer(_BrokerAdapter):
     """Submit REVIEW using the worker's fixed Codex policy."""
 
-    def review(
-        self, prompt: str, *, plan: str, timeout_seconds: int, cycle: int | None = None
-    ) -> ReviewerResult:
+    def prepare(
+        self, prompt: str, *, plan: str, timeout_seconds: int
+    ) -> PreparedRequest:
         require_text(prompt, "prompt")
         require_text(plan, "plan")
         plan_hash = text_sha256(plan)
+        return self._prepare(
+            ExecutionAction.REVIEW,
+            build_review_input(prompt, plan, plan_hash),
+            timeout_seconds,
+            prompt,
+            plan_hash,
+        )
+
+    def review(
+        self,
+        prompt: str,
+        *,
+        plan: str,
+        timeout_seconds: int,
+        cycle: int | None = None,
+        prepared: PreparedRequest | None = None,
+    ) -> ReviewerResult:
+        require_text(prompt, "prompt")
+        require_text(plan, "plan")
+        if prepared is None:
+            prepared = self.prepare(prompt, plan=plan, timeout_seconds=timeout_seconds)
+        plan_hash = text_sha256(plan)
+        request = prepared.compatible(
+            ExecutionAction.REVIEW,
+            prompt,
+            timeout_seconds,
+            plan_hash,
+            expected_payload=build_review_input(prompt, plan, plan_hash),
+        )
 
         def parse(reply: ExecutionResponse) -> ReviewerResult:
             review, usage = parse_codex_result(reply.stdout.decode("utf-8"))
             return ReviewerResult(review, plan_hash, usage, reply)
 
-        return self._execute(
-            ExecutionAction.REVIEW,
-            build_review_input(prompt, plan, plan_hash),
-            timeout_seconds,
-            cycle,
-            parse,
-        )
+        return self._execute(request, cycle, parse)

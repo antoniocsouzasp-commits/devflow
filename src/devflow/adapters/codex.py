@@ -44,7 +44,7 @@ ALLOWED_ITEM_TYPES = frozenset(
 
 
 class CodexAdapter:
-    """Execute structured architectural reviews."""
+    """Handle Codex reviews through a trusted development runner, if supplied."""
 
     def __init__(
         self,
@@ -65,7 +65,7 @@ class CodexAdapter:
         self._schema_path = schema_path
         self._model = require_text(model, "model") if model is not None else None
         self._executable = require_text(executable, "executable")
-        self._runner = runner or ProcessRunner()
+        self._runner = runner
 
     def review(
         self,
@@ -79,6 +79,13 @@ class CodexAdapter:
 
         if type(timeout_seconds) is not int or timeout_seconds <= 0:
             raise ValueError("Invalid timeout")
+
+        if (
+            self._runner is None
+            or issubclass(type(self._runner), ProcessRunner)
+            and (type(self._runner).run is ProcessRunner.run)
+        ):
+            raise AdapterError("Legacy provider execution is blocked")
 
         plan_hash = text_sha256(plan)
 

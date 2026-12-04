@@ -10,7 +10,17 @@ host, commit, checksums, change window and rollback paths. Run each block after 
 The placeholder commit is the full architect-approved commit containing
 these artifacts. The DF-005.7.1 starting commit predates them.
 
-## DF-005.8-C1-R1 configuration-only update
+## Current installed baseline and B2
+
+The operator reports the corrected configuration installed, both production
+listeners inactive and real provider execution blocked. Installed commits,
+both manifest digests, earlier failures and corrected validation evidence are
+recorded in [Status](../docs/STATUS.md#operator-supplied-installed-baseline).
+B2 is a repository-only synthetic implementation and has no activation
+procedure. Its future host validation is documented in
+[ADR 0003](../docs/adr/0003-one-shot-execution-admission.md#release-gates).
+
+## Historical DF-005.8-C1-R1 configuration-only update and rollback
 
 The snapshot refresh and initial controlled activation in sections 1–4
 already occurred in DF-005.7.2 and DF-005.7.3. After separate authorization,
@@ -21,7 +31,7 @@ rollback, existing runtime and previous configuration release
 `/opt/devflow/config-release-c83544a` with its manifest. Keep the installed
 socket units, tmpfiles rule and worker authentication directories in place.
 
-The supplied baseline has both listeners active on the seccomp release.
+The historical pre-update baseline had both listeners active on the seccomp release.
 Obtain separate authorization to shut down both listeners and confirm
 there are no worker processes before backing up both installed
 worker templates and their metadata. Verify the reviewed four-unit set

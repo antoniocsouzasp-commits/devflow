@@ -11,13 +11,17 @@ The Security Gate will remain BLOCKED during all phases prior to final human app
 - **DF-005.7**: Systemd units, tmpfiles, and host hardening.
   - **DF-005.7.1** — Deployment preparation, static verification and architect review. Complete.
   - **DF-005.7.2** — Protected snapshot refresh, installation of reviewed configurations and pre-activation checks. Complete.
-  - **DF-005.7.3** — Controlled socket activation with production provider execution blocked. Complete. Both listeners are active at the supplied baseline.
-- **DF-005.8** — Synthetic cross-UID authentication, descriptor, network, deadline and cgroup containment validation. In progress.
+  - **DF-005.7.3** — Controlled socket activation with production provider execution blocked. Complete. The current operator-supplied baseline has both listeners inactive.
+- **DF-005.8** — Synthetic cross-UID authentication, descriptor, network, deadline and cgroup containment validation. Historical evidence is consolidated in [Status](STATUS.md#operator-supplied-installed-baseline).
   - **DF-005.8-A** — Complete. Initial PLAN failed with SIGSYS. A-R3 installed the seccomp correction and A-R4 completed blocked-provider IPC for both roles.
   - **DF-005.8-B1 / B2** — Complete. Negative authentication and IPC contract cases passed.
-  - **DF-005.8-C1-R1** — Transient read-only /run diagnostics passed 72 checks. Configuration deployment and corrected-template synthetic IPC remain pending.
-  - **DF-005.8-C2** — Pending.
-  - **DF-005.8-D** — Pending.
-- **DF-005.9** — Preventive security audit. Pending.
+  - **DF-005.8-C1-R1** — Transient read-only /run diagnostics passed 72 checks. The corrected configuration and live read-only /run checks are recorded.
+  - **DF-005.8-C2** — Both live descriptor inspections passed. Mount propagation and inherited writable descriptor coverage remain open.
+  - **DF-005.8-D** — Twelve containment scenarios passed. Actual cgroup migration was not attempted.
+- **DF-005.9** — Preventive security audit.
+  - **DF-005.9-B2** — One-shot synthetic admission implemented in the repository. Independent B3 host tests passed and the architect accepted the architecture. [ADR 0003](adr/0003-one-shot-execution-admission.md)
+  - **DF-005.9-B4-R1** — Targeted REVIEW binding, ledger semantic integrity and cross-process reconciliation checks. Awaiting architect review. Deployed authority and executor isolation still require host validation.
+  - **DF-005.9-C** — Pending separate authorization.
+  - **DF-005.9-D** — OS-isolated executor and lifecycle verification pending.
 - **DF-005.10** — Separately authorized limited provider execution. Pending.
 - **DF-005.11** — Controlled PLAN/REVIEW loop release decision. Pending.

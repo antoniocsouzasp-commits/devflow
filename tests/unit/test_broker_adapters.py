@@ -1,7 +1,7 @@
 """Broker adapter contracts and audit behavior with injected exchanges."""
 
 import json
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -330,3 +330,100 @@ def test_mismatched_synthetic_reply_is_uncertain(store):
     audit = read_json(store.cycle_dir(1) / "planner.execution.json")
     assert audit["failure"] == "outcome_unknown"
     assert audit["billing"] == "unknown"
+
+
+def test_prepared_plan_preserves_uuid_and_exact_utf8(store, monkeypatch):
+    prompt = "Faça um plano\r\n "
+    client = FakeClient(
+        lambda request: response(request, stdout=ndjson(planner_events()))
+    )
+    adapter = BrokerPlanner(client, store=store)
+    prepared = adapter.prepare(prompt, timeout_seconds=10)
+    monkeypatch.setattr(
+        "devflow.adapters.broker.uuid4",
+        lambda: pytest.fail("submission must not regenerate UUID"),
+    )
+    assert adapter.plan(prompt, timeout_seconds=10, prepared=prepared).plan
+    (submitted,) = client.requests
+    assert submitted is prepared.request
+    assert submitted.payload.encode() == prompt.encode()
+
+
+def test_prepared_review_sends_original_uuid_and_unicode_crlf_bytes(store, monkeypatch):
+    client = FakeClient(
+        lambda request: response(request, stdout=ndjson(*reviewer_events()))
+    )
+    adapter = BrokerReviewer(client, store=store)
+    prompt, plan = "Revisão\r\n ", "Plano\r\n "
+    prepared = adapter.prepare(prompt, plan=plan, timeout_seconds=15)
+    exact = prepared.request.payload.encode()
+    monkeypatch.setattr(
+        "devflow.adapters.broker.uuid4",
+        lambda: pytest.fail("submission must not regenerate UUID"),
+    )
+    adapter.review(prompt, plan=plan, timeout_seconds=15, prepared=prepared)
+    (submitted,) = client.requests
+    assert submitted is prepared.request
+    assert submitted.request_id == prepared.request_id
+    assert submitted.payload.encode() == exact
+    assert submitted.model is None
+
+
+@pytest.mark.parametrize(
+    "mismatch",
+    [
+        "role",
+        "prompt",
+        "plan",
+        "timeout",
+        "payload",
+        "uuid",
+        "recomputed_payload_digest",
+        "different_plan_with_matching_digests",
+    ],
+)
+def test_prepared_review_rejects_incompatible_submission(store, mismatch):
+    from dataclasses import replace
+
+    client = FakeClient(None)
+    adapter = BrokerReviewer(client, store=store)
+    prompt, plan, timeout = "Review", "Plan", 15
+    prepared = adapter.prepare(prompt, plan=plan, timeout_seconds=timeout)
+    if mismatch == "role":
+        prepared = BrokerPlanner(client, store=store).prepare(
+            prompt, timeout_seconds=timeout
+        )
+    elif mismatch == "prompt":
+        prompt += " "
+    elif mismatch == "plan":
+        plan += " "
+    elif mismatch == "payload":
+        prepared = replace(
+            prepared, request=replace(prepared.request, payload="Substitute")
+        )
+    elif mismatch in {
+        "recomputed_payload_digest",
+        "different_plan_with_matching_digests",
+    }:
+        payload = (
+            "Substitute"
+            if mismatch == "recomputed_payload_digest"
+            else adapter.prepare(
+                prompt, plan="Different plan", timeout_seconds=timeout
+            ).request.payload
+        )
+        prepared = replace(
+            prepared,
+            request=replace(prepared.request, payload=payload),
+            payload_digest=text_sha256(payload),
+        )
+    elif mismatch == "uuid":
+        prepared = replace(
+            prepared, request=replace(prepared.request, request_id=str(uuid4()))
+        )
+    else:
+        timeout += 1
+    with pytest.raises(AdapterError, match="does not match"):
+        adapter.review(prompt, plan=plan, timeout_seconds=timeout, prepared=prepared)
+    assert client.requests == []
+    assert list(store.run_dir.iterdir()) == []

@@ -6,10 +6,10 @@
 | DF-TD-002 | Validate JSON Schema locally | HIGH | OPEN (Verificar validação local estrita do schema do Reviewer) |
 | DF-TD-003 | Persist interrupted execution status | HIGH | OPEN (Recuperação estruturada de execuções interrompidas permanece pendente) |
 | DF-TD-004 | Enforce task execution budgets | HIGH | OPEN (Políticas de interrupção em USD 0.25 implementadas; teto financeiro preventivo garantido pendente) |
-| DF-TD-005 | Bind approvals to exact plan hashes | HIGH | OPEN (Vínculo SHA-256 implementado; sujeito aos limites do threat model) |
+| DF-TD-005 | Bind approvals to exact plan hashes | HIGH | CLOSED for exact PLAN artifact and REVIEW binding in DEVFLOW source and tests. Human authorization and external execution remain open. |
 | DF-TD-006 | Enforce preventive agent isolation | CRITICAL | OPEN (Arquitetura estrutural desenhada via ADR-0002; contenção preventiva no OS pendente) |
 | DF-TD-007 | Validate full Codex agent sandbox execution | HIGH | OPEN (Sandbox validado sob UID 1001 na PoC; validação sob UID 1003 e nova sessão pendentes) |
-| DF-TD-008 | Reject contradictory review decisions | HIGH | OPEN (Validação determinística parcialmente implementada; manter rastreabilidade) |
+| DF-TD-008 | Reject contradictory review decisions | HIGH | CLOSED for deterministic APPROVED-with-findings and REVISION_REQUIRED-without-findings rejection. Reviewer schema compatibility and broader semantic review remain open. |
 | DF-TD-009 | Validate Cline ACP permission controls | HIGH | OPEN (Controles preventivos e isolamento pendentes do Broker) |
 | DF-TD-010 | Isolate agents from SSH and personal credentials | CRITICAL | OPEN (Segregação validada nos testes de sistema; isolamento em execução pendente) |
 | DF-TD-011 | Terminate descendant processes on timeout | HIGH | OPEN (Process group gerenciado via killpg; contenção real definitiva via Cgroups pendente) |
@@ -40,7 +40,23 @@ specify the required reconciliation behavior.
 | DF-TD-021 | Provider blocker | Verify real CLI delimiters and options for both roles, including Cline prompt argument size and retry suppression and Codex stdin, schema and sandbox options. Identify and record the Codex default model under the protected configuration (DF-TD-013). |
 | DF-TD-022 | Provider blocker | Neutralize CLI configuration discovery, hooks, MCP, plugins, skills and rules. Validate auth and writable cache/lock requirements, per-execution temporary directories and their cleanup, and same-UID worker/child signal, procfs, ptrace and credential boundaries (DF-TD-007, DF-TD-010, DF-TD-014). |
 | DF-TD-023 | Provider blocker | Empirically verify cgroup descendant containment, including setsid, double-fork, early main exit, timeout and migration attempts. Check cleanup, resource enforcement and failure handling (DF-TD-006, DF-TD-011). |
-| DF-TD-024 | Provider blocker | Verify actual cross-UID peer authentication in both directions, unauthorized peers, and accepted descriptor separation. The initial PLAN exchange failed after activation with SIGSYS on denied syscall 41. The transient EPERM diagnostic verified selected syscall denials and Python imports. Synthetic IPC and cross-UID authentication passed on the installed seccomp configuration. Corrected-template IPC revalidation, descriptor boundary checks and broader filesystem and network isolation remain open before considering provider egress. |
-| DF-TD-025 | Deployment and provider blocker | DF-005.7.2 completed the protected snapshot refresh and integrity checks. Preserve commit provenance, manifest verification, package origin, isolated imports, ownership and non-writability checks for future snapshot refreshes. The seccomp templates passed effective configuration inspection. The proposed C1-R1 templates still require static and effective configuration checks after deployment. Preserve the verified package, existing runtime, previous application rollback and configuration release with separate manifests. |
+| DF-TD-024 | Provider blocker | Verify actual cross-UID peer authentication in both directions, unauthorized peers, and accepted descriptor separation. The initial PLAN exchange failed after activation with SIGSYS on denied syscall 41. The transient EPERM diagnostic verified selected syscall denials and Python imports. Synthetic IPC and cross-UID authentication passed on the installed seccomp configuration. Corrected-template IPC and two descriptor inspections passed per the operator. Inherited writable descriptors and broader filesystem and network isolation remain open. |
+| DF-TD-025 | Deployment and provider blocker | DF-005.7.2 completed the protected snapshot refresh and integrity checks. Preserve commit provenance, manifest verification, package origin, isolated imports, ownership and non-writability checks for future snapshot refreshes. The seccomp templates passed effective configuration inspection. The corrected C1-R1 configuration is installed per the operator. Validate static and effective configuration for future deployments. Preserve the verified package, existing runtime, previous application rollback and configuration release with separate manifests. |
 | DF-TD-026 | NON_BLOCKING | **OPERATIONALLY_RESOLVED.** The infrastructure owner attributed the VM emergency read-only incident to a failure of the physical NVMe access driver on the host notebook. Disabling and re-enabling the driver restored normal operation. The internal driver root cause has not been independently verified. Monitor for recurrence and investigate the root cause if the incident recurs. Continue routine filesystem health and writability checks before deployment. |
-| DF-TD-027 | Provider blocker | Explicitly protect /run in the worker mount namespace. Both transient diagnostics passed with ReadOnlyPaths=/run. Deploy the correction under separate authorization and revalidate production synthetic IPC. Mount propagation and inherited writable descriptor boundaries still require validation. |
+| DF-TD-027 | Provider blocker | Explicitly protect /run in the worker mount namespace. Both transient diagnostics and live read-only /run checks passed on the corrected release. Mount propagation and inherited writable descriptor boundaries still require validation. |
+
+
+## DF-005.9 admission findings
+
+| ID | Synthetic implementation | Remaining release gate |
+|---|---|---|
+| DF-A01 | Authorization and admission. Exact immutable grant, confirmed atomic claim and canonical prepared REVIEW input binding. | Root-mediated human approval, dedicated supervisor identity and protected host deployment |
+| DF-A04 | Financial exposure governance. Typed synthetic maximum, estimates and quota, with bounded disposition validation. | Independent provider charge and quota qualification, and enforceable spending controls |
+| DF-A05 | Durable admission, ambiguous outcomes and reconciliation. Global hold, durable bounded results, authoritative history validation and cross-process lifecycle exclusion. | Deployed supervisor and executor quiescence, executor isolation, real provider result evidence and response backpressure |
+
+DF-TD-005 closure covers SHA-256 comparison of exact plan bytes before
+review and correlation of the review to that plan. DF-TD-008 closure covers
+the two contradictions enforced by `Review.from_dict` and exercised by its
+unit tests. Human authority, real provider execution and schema compatibility
+remain open, as do credentials, egress, mount propagation and inherited
+writable descriptors. [ADR 0003](adr/0003-one-shot-execution-admission.md)

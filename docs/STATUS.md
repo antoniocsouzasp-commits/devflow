@@ -1,7 +1,105 @@
 # DEVFLOW - Project Status
 
 Date: 2026-12-04
-Current phase — DF-005.8-C1-R1 explicit host runtime filesystem protection
+Current phase — DF-005.9-B4-R1 targeted synthetic admission corrections, awaiting architect review
+
+## Operator-supplied installed baseline
+
+| Item | Value |
+|---|---|
+| Installed application commit | `f76a73c93e42affaff378c633b28298067b04eeb` |
+| Installed configuration commit | `d198a7a4a1acbc9016f276540a5aa3eafef23705` |
+| Previous configuration commit | `c83544acc6696fee15e64d32ee4e6d24425df9c3` |
+| Configuration manifest SHA-256 | `6027957857cf76a8328b1727be4e0ca828a5de6f74e878d1f81c9bec10f54ed4` |
+| Application snapshot manifest SHA-256 | `bd0b164b2cd82c79644b9af8b80b7bfa3e74277a5718e6e4f15a356631be61ff` |
+| Production listeners | Inactive |
+| Real provider execution | Blocked |
+
+Historical operator validation recorded 738 automated tests, 99.30% global
+coverage, 100% Broker entrypoint coverage, passing Ruff and mypy, and ten
+synchronized Git checkpoints. Across the corrected releases, 36 operational
+IPC checks, 72 transient isolation checks and two live descriptor inspections
+passed. Both live workers demonstrated read-only /run. Four receive deadline
+tests returned exact TIMEOUT responses. Twelve distinct containment scenarios
+passed, eleven with live kernel resource-control file verification. Selected
+cgroup write-open attempts were denied. Actual migration was not attempted.
+Both runtime timeout tests verified SIGKILL of the main process and descendant.
+
+### Historical failures and corrected evidence
+
+- The initial PLAN IPC activation failed with SIGSYS under the earlier seccomp
+  configuration. The EPERM correction was then deployed and validated.
+- The first ReadOnlyPaths deployment diagnostic incorrectly expected
+  `PrivateTmp=disconnected` in the boolean `systemctl show` property. The
+  configuration rollback succeeded. The retry verified `PrivateTmp=yes` and
+  `PrivateTmpEx=disconnected` and passed.
+- The initial containment script expected exit code zero after a SIGTERM-resistant
+  descendant required forced termination. The journal reported the stop timeout
+  and SIGKILL. The failed assertion was a diagnostic-script defect.
+- The next containment script attempted to stop a transient unit that systemd
+  had already unloaded. Cooperative termination and cgroup cleanup had passed.
+  The redundant command failed under `set -e`. The revised procedure handled
+  unloaded and terminated units and completed the remaining ten scenarios.
+
+The initial SIGSYS was an infrastructure compatibility failure. The remaining
+three failures were diagnostic-script defects.
+
+## Current repository observations and B2 synthetic work
+
+The starting tree was clean on `main`, with both HEAD and the local
+`origin/main` tracking reference at
+`d198a7a4a1acbc9016f276540a5aa3eafef23705`. The activated worker path still
+passes `runner=None`. B2 adds a synthetic ledger and supervisor, with no
+installation or production activation. Host evidence above was supplied by
+the operator. See [ADR 0003](adr/0003-one-shot-execution-admission.md).
+
+### B2 synthetic validation in the development sandbox
+
+| Check | Result |
+|---|---|
+| Focused admission, adapter and worker tests | 269 passed, 5 real-socket cases skipped |
+| Full test suite | 817 passed, 10 failed, 6 skipped |
+| Full suite with the ten confirmed sandbox-denied framing cases deselected | 817 passed, 6 skipped, 10 deselected |
+| Full-run combined coverage | 97.98% global, 100.00% Broker entrypoint and activated worker |
+| Static checks | Ruff lint and format passed. mypy passed for source and the review-loop CLI. |
+
+All ten full-suite failures were in the existing Unix-socket framing tests.
+The sandbox returned EPERM for socket I/O or shutdown. The existing
+listener canary and five real-socket admission cases also encountered EPERM.
+The genuine SQLite contention cases and subprocess SIGKILL after claim commit
+and before dispatch passed. The scripted stream tests exercised framing and
+disconnects around result persistence, with actual admission socket I/O
+remaining HOST_VALIDATION_REQUIRED.
+
+### Independent B3 host validation before B4-R1
+
+The independent host run passed **833 of 833 tests**, with zero failures and
+zero skips, in 12.10 seconds. All 274 focused tests passed. Combined statement
+and branch coverage was 97.98% globally and 92.85% across the admission
+components (ledger 92.75%, administration 91.30%, supervisor 93.50%). Ruff
+lint and format and mypy for 24 source files and the review-loop CLI passed.
+All 21 authorized paths were confirmed and the Git index was empty.
+
+This was local test execution on the host. Deployed cross-UID administrative
+authority and isolated executor behavior remain unverified. B2 was never
+deployed to production. The operator reports both listeners inactive and the
+production worker blocked. No provider execution is authorized.
+
+The independent architect accepted the B2 architecture and reviewed the
+source, tests, ADR and tracked diff. The supplied normalized LF SHA-256 of
+the reviewed report is
+`61a393787161cf9ac6771353c65f88930868855e1dc782cc95259db9cf441495`.
+
+### B4-R1 validation in the development sandbox
+
+The affected run passed 125 tests and skipped five real-socket cases. The
+cross-process lifecycle canary passed, including reconciliation denial while
+the child was paused after committing its claim. The full run passed 833,
+failed ten, and skipped six in 12.24 seconds. The ten existing framing failures
+were Unix socket I/O or shutdown denials (EPERM). The same restriction skipped
+five admission cases and one existing listener case. Global combined coverage
+was 97.82% and admission component coverage was 92.60%. Ruff lint and format,
+mypy for source and the review-loop CLI, and the Git whitespace check passed.
 
 ## DF-005.7.1 independent host evidence
 
@@ -89,9 +187,9 @@ deactivated and no processes or populated worker cgroups remained.
 
 The accumulated positive, negative authentication, negative contract
 and post-rejection availability evidence covers 24 successful operational
-tests after the seccomp correction. The supplied host baseline has 738
+tests after the seccomp correction. That historical checkpoint had 738
 passing tests, 99.30% global combined coverage and nine synchronized Git
-checkpoints. Both listeners are active at nine accepted and zero active
+checkpoints. Both listeners were active at nine accepted and zero active
 connections each, with no service processes remaining. Adversarial
 descendant containment remains pending.
 
@@ -129,8 +227,8 @@ Broker imports succeeded.
 The host remained writable. Synthetic fixtures were unchanged and removed.
 Production configuration and listener counters stayed unchanged and no
 service processes remained. The transient services substituted the
-execution command, descriptor setup and runtime limit. Production socket
-activation and IPC with the corrected templates remain pending. The
+execution command, descriptor setup and runtime limit. At that stage, production socket activation and IPC with the corrected
+templates were still pending. The later supplied evidence is recorded above. The
 checks leave exhaustive filesystem and network isolation, mount propagation,
 inherited writable descriptors and adversarial cgroup containment open.
 The production Security Gate remains blocked.

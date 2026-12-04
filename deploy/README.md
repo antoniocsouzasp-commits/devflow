@@ -7,8 +7,8 @@ DF-005.7.2 completed the protected snapshot refresh, installation of
 reviewed configurations and pre-activation checks. DF-005.7.3 completed
 controlled socket activation with provider execution blocked. The installed
 seccomp correction passed synthetic positive IPC, negative authentication
-and negative contract checks. Both listeners are active on that installed
-configuration. C1-R1 proposes a separate configuration update.
+and negative contract checks. The operator reports that the C1-R1 correction is installed and both
+production listeners are now inactive.
 See the [deployment and rollback runbook](DEPLOYMENT.md).
 
 | Role | Listener | Accepted-connection template | Static user and group |
@@ -50,12 +50,12 @@ provider response. Startup diagnostics use fixed text and a nonzero status.
   require reviewed ownership, ACLs and ancestor traversal permissions before
   activation. Artifact roots can be selected by callers.
 - `ProtectSystem=strict` made the root mount read-only in the diagnostic.
-  The separate /run tmpfs remained writable under the installed templates.
+  The separate /run tmpfs remained writable under the earlier templates.
   C1-R1 adds `ReadOnlyPaths=/run` to restrict writes through that path
   within each worker mount namespace. Mount propagation and inherited writable
   descriptors require separate validation. Transient services passed 72
-  checks with the proposed directive. Corrected-template production
-  activation and IPC remain pending. See the [diagnostic evidence](../docs/STATUS.md#df-0058-c1-filesystem-finding-and-correction-candidate).
+  checks with that directive. Both live workers subsequently demonstrated
+  read-only /run on the corrected configuration. See the [diagnostic evidence](../docs/STATUS.md#df-0058-c1-filesystem-finding-and-correction-candidate).
   Disconnected private /tmp and /var/tmp remain writable in this
   deployment. `UMask=0077` restricts new files. Temporary memory and PID
   consumption count against the instance limits. The worker gets no
@@ -92,15 +92,17 @@ limit, 1536 MiB memory pressure threshold, 2 GiB memory ceiling, two CPU
 equivalents and 128 tasks. These values are initial limits. In particular,
 the memory ceiling is not a separate swap ceiling.
 
-DF-005.8 must revalidate synthetic production IPC for PLAN and REVIEW
-with the corrected templates. Broader network isolation, inherited socket
-use and descriptor boundaries, journal separation and descendant cleanup
-remain to be verified on the target VM. Use
-separately reviewed synthetic fixtures for setsid, double-fork, early main
-process exit, timeout, and attempts to move a process between cgroups.
-Check process listings and cgroup population after every case. Exercise
-backlog pressure and measure activation plus framing, response and cleanup
-deadlines. A client can time out before systemd's service lifetime expires.
+The operator-supplied corrected-release baseline records 36 IPC checks,
+two live descriptor inspections and 12 distinct containment scenarios.
+Both production listeners are inactive. Actual cgroup migration was not
+attempted. Backlog pressure, response backpressure, broader network
+isolation, inherited writable descriptors and mount propagation remain
+open. [Status](../docs/STATUS.md#operator-supplied-installed-baseline)
+
+B2 is available only for synthetic use in the repository. Future deployment
+requires host validation of root mediation, supervisor and executor separation,
+protected storage and verified reconciliation quiescence.
+[ADR 0003](../docs/adr/0003-one-shot-execution-admission.md)
 
 Provider execution requires separate authorization and revalidation.
 Reassess hidden homes, journal and socket filtering, network namespaces,

@@ -464,3 +464,12 @@ def test_unsuccessful_planner_result():
             usage=usage,
             process=process,
         )
+
+
+@pytest.mark.parametrize("runner", [None, ProcessRunner()])
+def test_legacy_cline_direct_runner_is_blocked(tmp_path, monkeypatch, runner):
+    process = Mock(side_effect=AssertionError("must not launch"))
+    monkeypatch.setattr(ProcessRunner, "run", process)
+    with pytest.raises(AdapterError, match="execution is blocked"):
+        ClineAdapter(cwd=tmp_path, runner=runner).plan("Plan", timeout_seconds=1)
+    process.assert_not_called()

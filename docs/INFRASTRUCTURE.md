@@ -59,27 +59,29 @@ Apply the specific tmpfiles configuration before any listener start.
 DF-005.7.2 installed and verified the protected snapshot and all four
 systemd units. DF-005.7.3 completed controlled listener activation.
 The installed seccomp correction passed static and effective configuration
-inspection in DF-005.8-A-R3. The supplied host baseline has both listeners
-active with nine accepted and zero active connections each and no
-remaining worker processes.
+inspection in DF-005.8-A-R3. The current operator-supplied baseline has both
+production listeners inactive and real provider execution blocked.
 
 | Protected deployment item | Provenance |
 |---|---|
 | Application commit | `f76a73c93e42affaff378c633b28298067b04eeb` |
-| Installed configuration commit | `c83544acc6696fee15e64d32ee4e6d24425df9c3` |
-| Installed configuration release | `/opt/devflow/config-release-c83544a` |
-| Installed configuration manifest SHA-256 | `aab14472a14816ac042dc50345e7d86f09f89ab8285441e983dc5ccae909065b` |
+| Installed configuration commit | `d198a7a4a1acbc9016f276540a5aa3eafef23705` |
+| Previous configuration commit | `c83544acc6696fee15e64d32ee4e6d24425df9c3` |
+| Previous configuration release | `/opt/devflow/config-release-c83544a` |
+| Installed configuration manifest SHA-256 | `6027957857cf76a8328b1727be4e0ca828a5de6f74e878d1f81c9bec10f54ed4` |
+| Application snapshot manifest SHA-256 | `bd0b164b2cd82c79644b9af8b80b7bfa3e74277a5718e6e4f15a356631be61ff` |
 
-DF-005.8-C1-R1 proposes a configuration-only change. Preserve the installed
-Python package, previous application rollback, current configuration
-release for rollback and existing runtime.
+The corrected configuration is installed per the operator record. Both live
+workers demonstrated read-only /run.
 The independent architect review confirmed systemd `259.9-0ubuntu0.1`
 as PID 1, `cgroup2fs`, and successful `systemd-analyze verify` for all four
 proposed DEVFLOW units. Two unrelated warnings concerned the obsolete
 `CPUAccounting` directive in existing XFS units. Those units were left
-untouched. Synthetic production IPC passed for the installed seccomp
-configuration. The proposed /run correction still needs activation and
-IPC verification. See the [operational and diagnostic evidence](STATUS.md#df-0058-a-r3-a-r4-b1-and-b2-operational-evidence).
+untouched. See the [operator-supplied evidence and diagnostic history](STATUS.md#operator-supplied-installed-baseline).
+
+B2 requires future validation of a separate supervisor identity, protected
+ledger ancestry, root-mediated writes and executor quiescence. The synthetic
+implementation is repository-only. See [ADR 0003](adr/0003-one-shot-execution-admission.md).
 
 The previous VM emergency read-only incident is **OPERATIONALLY_RESOLVED**
 and **NON_BLOCKING**. The infrastructure owner reported a failure of the

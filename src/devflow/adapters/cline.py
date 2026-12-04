@@ -51,7 +51,7 @@ ALLOWED_HOOK_EVENTS = frozenset(
 
 
 class ClineAdapter:
-    """Execute Cline planning without automatic tool approval."""
+    """Handle Cline results through a trusted development runner, if supplied."""
 
     def __init__(
         self,
@@ -67,7 +67,7 @@ class ClineAdapter:
         self._cwd = cwd
         self._model = require_text(model, "model")
         self._executable = require_text(executable, "executable")
-        self._runner = runner or ProcessRunner()
+        self._runner = runner
 
     def plan(
         self,
@@ -79,6 +79,13 @@ class ClineAdapter:
 
         if type(timeout_seconds) is not int or timeout_seconds <= 0:
             raise ValueError("Invalid timeout")
+
+        if (
+            self._runner is None
+            or issubclass(type(self._runner), ProcessRunner)
+            and (type(self._runner).run is ProcessRunner.run)
+        ):
+            raise AdapterError("Legacy provider execution is blocked")
 
         command = (
             self._executable,

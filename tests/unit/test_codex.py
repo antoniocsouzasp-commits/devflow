@@ -521,3 +521,18 @@ def test_invalid_usage(tmp_path, schema_path):
             plan="Plan",
             timeout_seconds=120,
         )
+
+
+@pytest.mark.parametrize("runner", [None, ProcessRunner()])
+def test_legacy_codex_direct_runner_is_blocked(
+    tmp_path, schema_path, monkeypatch, runner
+):
+    process = Mock(side_effect=AssertionError("must not launch"))
+    monkeypatch.setattr(ProcessRunner, "run", process)
+    with pytest.raises(AdapterError, match="execution is blocked"):
+        CodexAdapter(cwd=tmp_path, schema_path=schema_path, runner=runner).review(
+            "Review",
+            plan="Plan",
+            timeout_seconds=1,
+        )
+    process.assert_not_called()

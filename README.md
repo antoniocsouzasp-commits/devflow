@@ -48,7 +48,12 @@ Decisões possíveis:
 
 ## Executar
 
-.venv/bin/python scripts/poc_plan_review.py
+O script histórico `scripts/poc_plan_review.py` encerra antes da execução
+direta. A demonstração sintética permanece disponível em modo dry-run.
+
+```sh
+.venv/bin/python scripts/poc_review_loop.py --task examples/task-001.json --dry-run
+```
 
 ## Segurança
 
@@ -61,12 +66,13 @@ Decisões possíveis:
 
 ## Status
 
-O snapshot protegido e as unidades systemd foram instalados e verificados
-nas fases DF-005.7.2 e DF-005.7.3. Após a falha inicial de PLAN com SIGSYS,
-a correção seccomp foi instalada e os testes sintéticos de IPC para PLAN
-e REVIEW passaram, incluindo os casos negativos de autenticação e
-contrato. Os listeners permanecem ativos com essa configuração. A
-proposta DF-005.8-C1-R1 torna /run somente leitura no namespace dos
-workers e passou em 72 verificações transitórias. A implantação e a
-revalidação do IPC com essa proposta estão pendentes. A execução real
-de provedores permanece bloqueada.
+O snapshot protegido e a configuração corrigida estão instalados segundo o
+registro do operador. Os dois listeners de produção estão inativos. O registro
+inclui 36 verificações operacionais de IPC, 72 verificações transitórias de
+isolamento e 12 cenários de contenção. O histórico das correções e os hashes
+dos manifestos estão no [status operacional](docs/STATUS.md#operator-supplied-installed-baseline).
+
+DF-005.9-B2 implementa admissão de tentativa única, registro SQLite e bloqueio
+global de tentativas não reconciliadas no ambiente sintético do repositório.
+A revisão do arquiteto e a validação no host continuam pendentes. A execução
+real de provedores permanece bloqueada. [ADR 0003](docs/adr/0003-one-shot-execution-admission.md)
