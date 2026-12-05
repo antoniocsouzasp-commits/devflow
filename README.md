@@ -55,6 +55,28 @@ direta. A demonstração sintética permanece disponível em modo dry-run.
 .venv/bin/python scripts/poc_review_loop.py --task examples/task-001.json --dry-run
 ```
 
+### Mission Control
+
+Consulte os artefatos locais supervisionados com a interface JSON ou com o
+painel de terminal opcional. Use o ambiente aprovado com o extra
+`devflow[tui]` (Textual 8.2.8) para abrir o painel.
+
+```sh
+python -m devflow.monitor --root PATH
+python -m devflow.monitor.tui --root PATH
+```
+
+Use **1–6** para alternar entre as seis visões, **Tab** para mudar o foco,
+as setas ou o mouse para selecionar tarefas, **R** para atualizar e **Q**
+para sair. O painel atualiza os dados locais a cada cinco segundos e sinaliza
+quando está exibindo um snapshot desatualizado após uma falha de leitura.
+
+O painel é somente leitura. Atividade de operadores, progresso, tempo
+decorrido, custo, cota e verificação remota ao vivo ficam fora do
+monitoramento. Os eventos usam os horários registrados nos artefatos e o
+commit remoto exibido vem do registro local de promoção.
+[ADR 0006](docs/adr/0006-mission-control.md)
+
 ## Segurança
 
 - Utilizar exclusivamente dados sintéticos na PoC.

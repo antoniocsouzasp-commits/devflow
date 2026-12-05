@@ -90,3 +90,28 @@ schema version, local commit and reported remote commit. The remote identifier
 is historical evidence from the result record and is labeled
 `stored-evidence-only`. The same-UID trust boundary in ADR 0005 applies to
 these locally stored records.
+
+## Optional terminal interface
+
+Run `python -m devflow.monitor.tui --root PATH` in the approved locked
+environment with the optional `devflow[tui]` extra and Textual 8.2.8.
+The JSON entry point retains its version 1 output and runs with the core
+dependency set.
+
+The terminal interface is designed for 80×24 and larger terminals. Keys
+**1–6** open Overview, Tasks, Operators, Pipeline, Quality and Events.
+**Tab** moves focus, and the arrow keys or a mouse click select a task in
+the Tasks table. **R** requests a refresh and **Q** quits.
+
+The interface reuses the local inspection API and refreshes every five seconds.
+Reads run off the UI event loop, with one refresh in flight at a time. The
+selected task persists while its ID remains in the snapshot. A failed refresh
+marks the last successful snapshot as stale. An initial read failure reports
+that no snapshot is available.
+
+Events display recorded timestamps, which may appear on incomplete attempts.
+The pipeline view displays checkpoint and schema when the inspection API
+returns coherent promotion evidence. Reported remote commits are stored
+evidence. Live remote verification, operator activity, progress, elapsed time,
+cost and quota are outside the monitor's scope. The interface is read-only
+and provides no controls for agents, approval, promotion or Git.
